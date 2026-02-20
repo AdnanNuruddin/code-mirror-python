@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <style>
+        /* Styles for the modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 15;
+        }
+
+        table button {
+            background-color: #3c3c3c;
+            color: white;
+            font-weight: 100;
+            border: none;
+            font-size: 15px;
+            font-family: monospace;
+            width: 100%;
+            height: 100%;
+        }
+
+        .modal-content {
+            background-color: #000;
+            text-align: left;
+            min-height: 100vh;
+        }
+
+        .close {
+            position: absolute;
+            top: 0px;
+            right: 10px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #fff;
+        }
+
+        .header {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 20px;
+            font-family: monospace;
+            color: #fff;
+            margin-top: 0;
+        }
+
+        /* Styles for the shell div */
+        .shell {
+            background-color: black;
+            color: white;
+            font-family: monospace;
+            padding: 10px;
+            border-radius: 5px;
+            padding-top: 40px;
+            min-height: 80vh;
+            overflow-x: hidden;
+            overflow-y: scroll;
+        }
+
+        #codeInput {
+            background: black;
+            border: none;
+            caret-color: white;
+            width: 100%;
+            outline: none;
+            color: white;
+            font-family: monospace;
+        }
+
+        /* Styles for normal output */
+        .output {
+            color: white;
+            overflow-y: scroll;
+            height: 80vh;
+        }
+
+        /* Styles for error messages */
+        .error {
+            color: #FF0000;
+            /* Red color for errors */
+        }
+
+        /* Styles for success messages */
+        .success {
+            color: #00FF00;
+            /* Green color for success */
+        }
+
+        .action-buttons {
+            color: white;
+            margin-left: 5px;
+            text-decoration: none;
+        }
+
+        /* CodeMirror custom styling to match Monaco */
+        .CodeMirror {
+            height: 100% !important;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .CodeMirror-gutters {
+            background-color: #1e1e1e;
+            border-right: 1px solid #3c3c3c;
+        }
+
+        .CodeMirror-linenumber {
+            color: #858585;
+        }
+
+        .CodeMirror-cursor {
+            border-left: 2px solid #aeafad;
+        }
+
+        .CodeMirror-selected {
+            background: #264f78 !important;
+        }
+
+        .CodeMirror-focused .CodeMirror-selected {
+            background: #264f78 !important;
+        }
+    </style>
+
+    <style>
+        /* Style the dropdown button */
+        .dropbtn {
+            background-color: #3498db;
+            color: white;
+            padding: 10px;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* The container <div> - needed to position the dropdown content */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        /* Dropdown Content (hidden by default) */
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: #f9f9f9;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+            right: 0;
+            background-color: #3c3c3c;
+        }
+
+        /* Links inside the dropdown */
+        .dropdown-content a {
+            color: white;
+            font-size: 14px;
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+        }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-visual">
+    <!-- <link rel="stylesheet" type="text/css" href="toastify-js/toastify.min.css">
+    <script type="text/javascript" src="toastify-js/toastify-js.js"></script> -->
+</head>
+
+<body style="margin: 0;max-width: 100%;display: flex;flex-direction: column;min-height: 100vh;">
+    <div
+        style="height: 50px; padding-left: 10px; padding-right: 10px; background-color: #1e1e1e; color: white; display: flex; justify-content: space-between; align-items: center;">
+        <h4 style="text-align: left; font-family: 'Courier New', Courier, monospace; margin: 0;">Python Editor</h4>
+        <a onclick="submitCode()" class="action-buttons" href="#"
+            style="display: flex;align-items: center;text-decoration: none;background-color: #2c2c2c;padding: 5px 10px;border-radius: 4px;position: absolute;left: 42%;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="green" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                style="margin-right: 8px;">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            RUN
+        </a>
+        <div class="dropdown">
+            <a id="menuButton" class="action-buttons" href="#">MENU</a>
+            <div id="menuContent" class="dropdown-content">
+                <a onclick="clearEditor()" href="#">CLEAR EDITOR</a>
+                <a id="formatCodeButton" onclick="formatCode()" href="#">FORMAT CODE</a>
+            </div>
+        </div>
+    </div>
+    <div id="myModal" class="modal">
+        <div class="modal-content">
+            <span onclick="closeModal()" class="close">&times;</span>
+            <h4 class="header" Header>Compilation result: </h4>
+            <div id="shellOutput" class="shell">
+                <div id="codeOutput" class="output"></div>
+                <div id="codeError" class="error"></div>
+                <div id="codeSuccess" class="success"></div>
+                <form style="width: 100%;" onsubmit="return sendInput(event)">
+                    <input autocomplete="off" id="codeInput" type="text">
+                </form>
+            </div>
+        </div>
+    </div>
+    <div id="editor-container" style="background: #282c34;flex: 1;min-height: 0;overflow: auto;"></div>
+    <div id="button_set" style="position: fixed; bottom: 0; left: 0; width: 100%; height: 70px; z-index: 10; background-color: #3c3c3c; transition: bottom 0.2s ease;">
+        <table
+            style="text-align: center; font-weight: bold; font-size: 14; color: white;background-color:#3c3c3c;width: 100%;height: 100%;">
+            <tr>
+                <td>
+                    <button onclick="buttonTabClick()">Tab</button>
+                </td>
+                <td>
+                    <button onclick="buttonCurlyBracesClick()">{}</button>
+                </td>
+                <td>
+                    <button onclick="buttonQuoteClick()">""</button>
+                </td>
+                <td>
+                    <button onclick="buttonSemicolonClick()">;</button>
+                </td>
+                <td>
+                    <button style="transform: scale(1,-1);" onclick="buttonUndoCLick()">↩</button>
+                </td>
+                <td>
+                    <button onclick="buttonAesteriskClick()">*</button>
+                </td>
+                <td>
+                    <button style="transform: scale(-1, -1);" onclick="buttonRedoClick()">↩</button>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <button onclick="buttonEqualClick()">=</button>
+                </td>
+                <td>
+                    <button onclick="buttonBackSlashClick()">\</button>
+                </td>
+                <td>
+                    <button onclick="buttonAmpersandClick()">&</button>
+                </td>
+                <td>
+                    <button onclick="buttonCommaClick()">,</button>
+                </td>
+                <td>
+                    <button onclick="buttonAngleBracketsClick()">&lt;&gt;</button>
+                </td>
+                <td>
+                    <button onclick="buttonBracesClick()">()</button>
+                </td>
+                <td>
+                    <button onclick="buttonSquareBracketsClick()">[]</button>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <script>
+        // Visual Viewport API to handle mobile keyboard
+        const fixedButtonSet = document.getElementById('button_set');
+        let lastHeight = window.innerHeight;
+
+        // Method 1: Visual Viewport API (most reliable)
+        if (window.visualViewport) {
+            const handleViewportChange = () => {
+                const vp = window.visualViewport;
+                const offsetTop = vp.offsetTop;
+                const vpHeight = vp.height;
+                const windowHeight = window.innerHeight;
+                
+                // Calculate keyboard height
+                const keyboardHeight = windowHeight - (vpHeight + offsetTop);
+                
+                // Adjust fixed element position
+                if (keyboardHeight > 100) {
+                    // Keyboard is open
+                    fixedButtonSet.style.bottom = `${keyboardHeight}px`;
+                } else {
+                    // Keyboard is closed
+                    fixedButtonSet.style.bottom = '0px';
+                }
+            };
+
+            window.visualViewport.addEventListener('resize', handleViewportChange);
+            window.visualViewport.addEventListener('scroll', handleViewportChange);
+        }
+
+        window.addEventListener('resize', handleWindowResize);
+    </script>
+    <script type="module" src="/main.js"></script>
+</body>
+
+</html>
